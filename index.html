@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Klasifikasi SKDR — Register Puskesmas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#EFF3EF;
+    --surface:#FFFFFF;
+    --ink:#16302B;
+    --muted:#5B6B66;
+    --line:#DCE3DE;
+    --alert:#B23A48;
+    --alert-soft:#F6E2E3;
+    --calm:#3D6B66;
+    --calm-soft:#E1EBE8;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:48px 24px 80px;}
+
+  header{margin-bottom:36px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--calm);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .eyebrow .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--calm);
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-size:clamp(28px,4vw,40px);
+    font-weight:600;
+    margin:0 0 8px;
+    line-height:1.15;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    color:var(--muted);
+    font-size:15px;
+    max-width:60ch;
+    line-height:1.6;
+    margin:0;
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:28px;
+    margin-bottom:20px;
+  }
+
+  /* Upload zone */
+  .dropzone{
+    border:1.5px dashed #B9C6C1;
+    border-radius:var(--radius);
+    padding:44px 24px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+    background:linear-gradient(180deg, #FAFCFA, #F5F8F6);
+  }
+  .dropzone:hover, .dropzone.dragover{
+    border-color:var(--calm);
+    background:var(--calm-soft);
+  }
+  .dropzone svg{margin-bottom:14px;opacity:.75;}
+  .dropzone .title{font-size:16px;font-weight:600;margin-bottom:4px;}
+  .dropzone .sub{font-size:13px;color:var(--muted);}
+  input[type=file]{display:none;}
+
+  .file-chip{
+    display:inline-flex;align-items:center;gap:10px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    background:var(--calm-soft);
+    border:1px solid #C7D6D1;
+    border-radius:100px;
+    padding:8px 16px;
+    margin-top:16px;
+  }
+  .file-chip button{
+    border:none;background:none;color:var(--alert);
+    cursor:pointer;font-family:inherit;font-size:13px;
+    text-decoration:underline;padding:0;
+  }
+
+  .status{
+    font-size:13px;color:var(--muted);
+    margin-top:14px;
+    font-family:'IBM Plex Mono',monospace;
+    min-height:18px;
+  }
+  .status.err{color:var(--alert);}
+
+  /* Summary cards */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+    gap:16px;
+    margin-bottom:20px;
+  }
+  .stat{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px;
+  }
+  .stat .num{
+    font-family:'Fraunces',serif;
+    font-size:32px;
+    font-weight:600;
+    line-height:1;
+  }
+  .stat .lbl{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:8px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+  }
+  .stat.hot .num{color:var(--alert);}
+
+  /* Category signal list */
+  .signal-row{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .signal-row:last-child{border-bottom:none;}
+  .pulse{
+    width:9px;height:9px;border-radius:50%;
+    background:#D7DEDA;flex-shrink:0;
+  }
+  .pulse.on{
+    background:var(--alert);
+    box-shadow:0 0 0 0 rgba(178,58,72,.5);
+    animation:pulse 1.8s infinite;
+  }
+  @media (prefers-reduced-motion: reduce){ .pulse.on{animation:none;} }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(178,58,72,.45);}
+    70%{box-shadow:0 0 0 8px rgba(178,58,72,0);}
+    100%{box-shadow:0 0 0 0 rgba(178,58,72,0);}
+  }
+  .signal-name{flex:1;font-size:14px;}
+  .signal-count{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;font-weight:600;
+    min-width:24px;text-align:right;
+  }
+
+  h2{
+    font-family:'Fraunces',serif;
+    font-size:19px;font-weight:600;
+    margin:0 0 16px;
+  }
+
+  /* Table */
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:760px;}
+  thead th{
+    background:var(--ink);color:#fff;
+    text-align:left;padding:10px 12px;
+    font-weight:500;font-size:12px;
+    position:sticky;top:0;
+  }
+  tbody td{
+    padding:9px 12px;
+    border-bottom:1px solid var(--line);
+    vertical-align:top;
+  }
+  tbody tr:nth-child(even){background:#FAFBFA;}
+  td.mono, th.mono{font-family:'IBM Plex Mono',monospace;}
+
+  .badge{
+    display:inline-block;
+    padding:3px 9px;
+    border-radius:100px;
+    font-size:11.5px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .badge.alert{background:var(--alert-soft);color:var(--alert);}
+  .badge.none{background:#EEF1EF;color:var(--muted);}
+
+  .actions{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap;}
+  button.primary{
+    background:var(--ink);color:#fff;
+    border:none;border-radius:100px;
+    padding:13px 26px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;font-weight:600;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  button.primary:hover{background:#0E211D;}
+  button.ghost{
+    background:none;
+    border:1px solid var(--line);
+    border-radius:100px;
+    padding:13px 26px;
+    font-size:14px;font-weight:600;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--calm);}
+
+  .hidden{display:none !important;}
+
+  footer{
+    margin-top:40px;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.7;
+    border-top:1px solid var(--line);
+    padding-top:20px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow"><span class="dot"></span>SISTEM KEWASPADAAN DINI DAN RESPON</div>
+    <h1>Klasifikasi kunjungan puskesmas menurut kategori SKDR</h1>
+    <p>Upload register harian puskesmas (.xls / .xlsx). Setiap kode ICD-10 otomatis dicocokkan ke kategori SKDR resmi — hasilnya bisa langsung dilihat dan diunduh.</p>
+  </header>
+
+  <div class="card">
+    <div class="dropzone" id="dropzone">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3D6B66" stroke-width="1.6"><path d="M12 3v12m0-12l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+      <div class="title">Klik untuk pilih file, atau tarik ke sini</div>
+      <div class="sub">Format .xls atau .xlsx — sesuai struktur Register Harian Puskesmas</div>
+      <input type="file" id="fileInput" accept=".xls,.xlsx">
+    </div>
+    <div id="fileChipHolder"></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div id="results" class="hidden">
+
+    <div class="stats">
+      <div class="stat">
+        <div class="num mono" id="statTotal">0</div>
+        <div class="lbl">Total Kunjungan</div>
+      </div>
+      <div class="stat hot">
+        <div class="num mono" id="statHits">0</div>
+        <div class="lbl">Teridentifikasi Kategori SKDR</div>
+      </div>
+      <div class="stat">
+        <div class="num mono" id="statCats">0</div>
+        <div class="lbl">Kategori Aktif</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sinyal kategori SKDR</h2>
+      <div id="signalList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Rekap per Pustu / Cabang</h2>
+      <div class="table-scroll">
+        <table id="pustuTable">
+          <thead><tr><th>Pustu / Cabang</th><th>Jumlah Kasus</th></tr></thead>
+          <tbody id="pustuBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rekap per Poli</h2>
+      <div class="table-scroll">
+        <table id="poliTable">
+          <thead><tr><th>Poli</th><th>Jumlah Kasus</th></tr></thead>
+          <tbody id="poliBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rekap silang Pustu &times; Poli</h2>
+      <div class="table-scroll">
+        <table id="crossTable">
+          <thead id="crossHead"></thead>
+          <tbody id="crossBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rekap per Desa/Kelurahan</h2>
+      <div class="table-scroll">
+        <table id="desaTable">
+          <thead><tr><th>Desa/Kelurahan</th><th>Jumlah Kasus</th></tr></thead>
+          <tbody id="desaBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rekap per Jenis Kelamin &amp; Kelompok Umur</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div class="table-scroll">
+          <table id="jkTable">
+            <thead><tr><th>Jenis Kelamin</th><th>Jumlah</th></tr></thead>
+            <tbody id="jkBody"></tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table id="umurTable">
+            <thead><tr><th>Kelompok Umur</th><th>Jumlah</th></tr></thead>
+            <tbody id="umurBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sebaran kategori SKDR per Desa</h2>
+      <p style="font-size:13px;color:var(--muted);margin-top:-8px;margin-bottom:16px;">
+        Hanya kategori yang punya kasus yang ditampilkan — untuk melihat klaster/sebaran wilayah.
+      </p>
+      <div class="table-scroll">
+        <table id="skdrDesaTable">
+          <thead id="skdrDesaHead"></thead>
+          <tbody id="skdrDesaBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Data kunjungan</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th><th>Nama Pasien</th><th class="mono">No. RM</th>
+              <th>Umur / JK</th><th>Desa</th><th>Pustu</th><th>Poli</th><th class="mono">Kode ICD-10</th>
+              <th>Kategori SKDR</th><th>Dokter</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button class="primary" id="downloadBtn">Unduh hasil (.xlsx)</button>
+        <button class="ghost" id="resetBtn">Proses file lain</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Klasifikasi mengikuti daftar kategori resmi SKDR. Diagnosis yang tidak termasuk daftar SKDR
+    (misalnya penyakit tidak menular) akan ditandai "Belum Termasuk Kategori SKDR" — ini bukan kesalahan,
+    karena SKDR memang hanya memantau penyakit menular/berpotensi wabah tertentu. Semua pemrosesan
+    berjalan langsung di perangkat Anda — file tidak diunggah ke server manapun.
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// 1. KATEGORI SKDR RESMI
+// ============================================================
+const SKDR_CATEGORIES = [
+  ["A","Diare Akut","",["A02","A04","A08","A09"]],
+  ["B","Malaria Konfirmasi","",["B50","B51","B52","B53","B54"]],
+  ["C","Suspek Dengue","",["A90","A91"]],
+  ["D","Pneumonia","",["J12","J13","J14","J15","J16","J17","J18"]],
+  ["E","Diare Berdarah","",["A03","A06"]],
+  ["F","Suspek Demam Tifoid","",["A01"]],
+  ["G","Sindrom Jaundis Akut","",["R17","A95","B15","B17"]],
+  ["H","Suspek Chikungunya","",["A92.0"]],
+  ["J","Suspek Flu Burung pada Manusia","Tanyakan riwayat kontak dengan unggas sakit/mati mendadak atau produk unggas dalam 7 hari terakhir",["J09"]],
+  ["K","Suspek Campak","",["A02.9","A27","A32","A38","A39","A51.3","A51.4","A69.2","A75.2","A77","A90","B00","B05","B06","B08.2","B16","B20","B27.9","B34.0","B34.3","B38","J15.7","M30.3","R50.2"]],
+  ["L","Kasus Observasi Difteri","",["A36"]],
+  ["M","Suspek Pertussis","",["A37"]],
+  ["N","AFP (Acute Flaccid Paralysis / Lumpuh Layu Mendadak)","Hanya dilaporkan untuk kasus pada anak usia di bawah 15 tahun",["A80","G54","G56","G57","G61.0","G61.8","G62","G63.0","G70.0","G70.1","G71.0","G72.3","G73.4","G73.5","G73.6","G73.7","G81.0","G82.0","G82.3","G83.0","G83.1","G83.2"]],
+  ["P","Kasus GHPR (Gigitan Hewan Penular Rabies)","",["A82","W54","W55","Z20.3"]],
+  ["Q","Suspek Antraks","",["A22"]],
+  ["R","Suspek Leptospirosis","",["A27"]],
+  ["S","Suspek Kolera","",["A00"]],
+  ["U","Suspek Meningitis/Ensefalitis","",["A20.3","A83","A84","A85","A86","A87","A88","A89","G00","G01","G02","G03","G04","G05","G06","G07"]],
+  ["U2","Japanese Encephalitis","",["A83"]],
+  ["V","Suspek Tetanus Neonatorum","",["A33"]],
+  ["W","Suspek Tetanus","",["A35"]],
+  ["Y","ILI (Influenza Like Illness)","",["J09","J10","J11"]],
+  ["Z","Suspek HFMD (Hand, Foot, and Mouth Disease)","",["B08.4"]],
+  ["AA","ISPA","",["J00","J01","J02","J03","J04","J05","J06","J20","J21","J22"]],
+  ["AC","COVID-19 Konfirmasi","",["U07.1"]],
+];
+
+function buildFlatMapping(){
+  const byCode = {};
+  for(const [letter,name,note,codes] of SKDR_CATEGORIES){
+    for(let code of codes){
+      code = code.trim().toUpperCase();
+      if(!byCode[code]) byCode[code] = {kategori:[],huruf:[],catatan:[]};
+      const e = byCode[code];
+      if(!e.kategori.includes(name)) e.kategori.push(name);
+      if(!e.huruf.includes(letter)) e.huruf.push(letter);
+      if(note && !e.catatan.includes(note)) e.catatan.push(note);
+    }
+  }
+  return byCode;
+}
+const FLAT_MAP = buildFlatMapping();
+
+function classify(kodeRaw){
+  if(!kodeRaw) return "Belum Termasuk Kategori SKDR";
+  const kode = kodeRaw.trim().toUpperCase();
+  if(FLAT_MAP[kode]) return FLAT_MAP[kode].kategori.join("; ");
+  const prefix = kode.slice(0,3);
+  if(FLAT_MAP[prefix]) return FLAT_MAP[prefix].kategori.join("; ");
+  return "Belum Termasuk Kategori SKDR";
+}
+
+// ============================================================
+// 2. PARSING BERBASIS POLA (tahan pergeseran kolom, mendukung
+//    format lama 1-sheet maupun format baru multi-sheet "Page N")
+// ============================================================
+const CARA_BAYAR_SET = new Set(["JKN", "BAYAR", "UMUM", "BPJS", "GRATIS"]);
+const AGE_BINS = [
+  [0, 0, "< 1 Tahun"], [1, 4, "1-4 Tahun"], [5, 9, "5-9 Tahun"],
+  [10, 14, "10-14 Tahun"], [15, 19, "15-19 Tahun"], [20, 44, "20-44 Tahun"],
+  [45, 54, "45-54 Tahun"], [55, 59, "55-59 Tahun"], [60, 69, "60-69 Tahun"],
+  [70, 999, "\u2265 70 Tahun"],
+];
+function ageGroup(umur){
+  if(umur === null || umur === undefined || isNaN(umur)) return "Tidak Diketahui";
+  for(const [lo, hi, label] of AGE_BINS){
+    if(umur >= lo && umur <= hi) return label;
+  }
+  return "Tidak Diketahui";
+}
+
+function parseSheetRows(aoa, state){
+  const rows = [];
+  for(const r of aoa){
+    const cells = [];
+    for(let i = 0; i < r.length; i++){
+      if(r[i] === undefined || r[i] === null) continue;
+      const s = String(r[i]).trim();
+      if(s !== "") cells.push(s);
+    }
+    if(cells.length === 0) continue;
+    const rowText = cells.join(" ");
+
+    // baris kontrol: "Tanggal : ... # Cabang : ...", "Cabang : ...", atau "Tanggal : ..."
+    let controlMatched = false;
+    for(const val of cells){
+      let m = val.match(/^Tanggal\s*:\s*(.+?)\s*#\s*Cabang\s*:\s*(.+)$/);
+      if(m){ state.tanggal = m[1].trim(); state.cabang = m[2].trim(); controlMatched = true; break; }
+      m = val.match(/^Cabang\s*:\s*(.+)$/);
+      if(m){ state.cabang = m[1].trim(); controlMatched = true; break; }
+      m = val.match(/^Tanggal\s*:\s*(.+)$/);
+      if(m){ state.tanggal = m[1].trim(); controlMatched = true; break; }
+    }
+    if(controlMatched) continue;
+    if(rowText.includes("Jumlah Kunjungan") || rowText.includes("REGISTER KUNJUNGAN") || rowText.includes("PUSKESMAS")) continue;
+
+    const f = {ident:"", alamat:"", umurJk:"", poli:"", caraBayar:"", kodeIcd:"", terapi:"", dokter:""};
+    for(const val of cells){
+      if(!f.kodeIcd && /^#\s*[A-Z]\d{2}/.test(val)){
+        f.kodeIcd = val.replace(/^#/, "").trim().toUpperCase();
+      } else if(val.startsWith("#")){
+        f.terapi = val.replace(/^#/, "").trim();
+      } else if(/^\d{1,3}-\d{1,2}\s*\/\s*[LP]$/.test(val)){
+        f.umurJk = val;
+      } else if(/\bRT\b/.test(val) && val.includes("/")){
+        f.alamat = val;
+      } else if(CARA_BAYAR_SET.has(val.toUpperCase())){
+        f.caraBayar = val;
+      } else if(/^(?!\d).+\s*\/\s*[LB]$/.test(val)){
+        f.poli = val;
+      } else if((val.match(/\//g) || []).length >= 2){
+        f.ident = val;
+      } else {
+        f.dokter = val;
+      }
+    }
+    if(!f.kodeIcd) continue;
+
+    const parts = f.ident.split("/").map(p => p.trim());
+    const nama = parts[0] || "";
+    const noRm = parts[1] || "";
+    const nik = parts[2] || "";
+
+    const am = f.alamat.match(/^(.*?)\s*RT\b/);
+    let desa = (am ? am[1].trim() : f.alamat).toUpperCase();
+    if(["NULL", "", "NONE", "DATA KOSONG"].includes(desa)) desa = "Tidak Diketahui";
+
+    const um = f.umurJk.match(/^(\d{1,3})-(\d{1,2})\s*\/\s*([LP])$/);
+    const umur = um ? parseInt(um[1], 10) : null;
+    const jk = um ? ({L:"Laki-laki", P:"Perempuan"}[um[3]] || "") : "";
+
+    const pm = f.poli.match(/^(.+?)\s*\/\s*([LB])$/);
+    const poli = pm ? pm[1].trim() : f.poli;
+    const statusKunjungan = pm ? ({L:"Lama", B:"Baru"}[pm[2]] || "") : "";
+
+    state.no++;
+    rows.push({
+      no: state.no, nama, noRm, nik, tanggal: state.tanggal, pustu: state.cabang,
+      desa, umur, kelompokUmur: ageGroup(umur), jk,
+      poli, statusKunjungan, caraBayar: f.caraBayar, kodeIcd: f.kodeIcd,
+      terapi: f.terapi, dokter: f.dokter, kategori: classify(f.kodeIcd)
+    });
+  }
+  return rows;
+}
+
+function parseWorkbook(wb){
+  const state = {tanggal: "", cabang: "", no: 0};
+  let allRows = [];
+  for(const sheetName of wb.SheetNames){
+    const sheet = wb.Sheets[sheetName];
+    const aoa = XLSX.utils.sheet_to_json(sheet, {header:1, defval:undefined});
+    allRows = allRows.concat(parseSheetRows(aoa, state));
+  }
+  return allRows;
+}
+
+// ============================================================
+// 3. UI WIRING
+// ============================================================
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const fileChipHolder = document.getElementById('fileChipHolder');
+const statusEl = document.getElementById('status');
+const results = document.getElementById('results');
+let currentData = [];
+let currentFileName = "register";
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => {e.preventDefault(); dropzone.classList.add('dragover');});
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault(); dropzone.classList.remove('dragover');
+  if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if(e.target.files.length) handleFile(e.target.files[0]);
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  results.classList.add('hidden');
+  fileChipHolder.innerHTML = "";
+  statusEl.textContent = "";
+  statusEl.classList.remove('err');
+  fileInput.value = "";
+});
+
+function handleFile(file){
+  currentFileName = file.name.replace(/\.(xls|xlsx)$/i, "");
+  fileChipHolder.innerHTML = `<div class="file-chip">📄 ${file.name} <button id="clearFile">ganti file</button></div>`;
+  document.getElementById('clearFile').addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileChipHolder.innerHTML = "";
+    results.classList.add('hidden');
+    fileInput.value = "";
+  });
+
+  statusEl.classList.remove('err');
+  statusEl.textContent = "Membaca file...";
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      currentData = parseWorkbook(wb);
+      if(currentData.length === 0){
+        statusEl.classList.add('err');
+        statusEl.textContent = "Tidak ada baris data yang cocok dengan struktur Register Harian Puskesmas.";
+        results.classList.add('hidden');
+        return;
+      }
+      statusEl.textContent = `${currentData.length} kunjungan berhasil dibaca.`;
+      renderResults(currentData);
+    }catch(err){
+      statusEl.classList.add('err');
+      statusEl.textContent = "Gagal membaca file: " + err.message;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderResults(rows){
+  results.classList.remove('hidden');
+
+  const hits = rows.filter(r => r.kategori !== "Belum Termasuk Kategori SKDR");
+  document.getElementById('statTotal').textContent = rows.length;
+  document.getElementById('statHits').textContent = hits.length;
+
+  // signal list per kategori resmi (urutan sesuai SKDR_CATEGORIES, dedup nama)
+  const seen = new Set();
+  const catNames = [];
+  for(const [,name] of SKDR_CATEGORIES){
+    if(!seen.has(name)){ seen.add(name); catNames.push(name); }
+  }
+  const counts = catNames.map(name => ({
+    name,
+    count: rows.filter(r => r.kategori.includes(name)).length
+  })).sort((a,b) => b.count - a.count);
+
+  document.getElementById('statCats').textContent = counts.filter(c => c.count > 0).length;
+
+  const signalList = document.getElementById('signalList');
+  signalList.innerHTML = counts.map(c => `
+    <div class="signal-row">
+      <span class="pulse ${c.count > 0 ? 'on' : ''}"></span>
+      <span class="signal-name">${c.name}</span>
+      <span class="signal-count">${c.count}</span>
+    </div>
+  `).join("");
+
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="mono">${r.no}</td>
+      <td>${escapeHtml(r.nama)}</td>
+      <td class="mono">${escapeHtml(r.noRm)}</td>
+      <td>${r.umur ?? '-'} / ${escapeHtml(r.jk)}</td>
+      <td>${escapeHtml(r.desa)}</td>
+      <td>${escapeHtml(r.pustu)}</td>
+      <td>${escapeHtml(r.poli)}</td>
+      <td class="mono">${escapeHtml(r.kodeIcd)}</td>
+      <td>${r.kategori === "Belum Termasuk Kategori SKDR"
+            ? `<span class="badge none">Belum termasuk</span>`
+            : `<span class="badge alert">${escapeHtml(r.kategori)}</span>`}</td>
+      <td>${escapeHtml(r.dokter)}</td>
+    </tr>
+  `).join("");
+
+  // ---- Rekap per Pustu ----
+  const pustuList = [...new Set(rows.map(r => r.pustu))].sort();
+  const pustuBody = document.getElementById('pustuBody');
+  pustuBody.innerHTML = pustuList.map(p => `
+    <tr><td>${escapeHtml(p)}</td><td class="mono">${rows.filter(r => r.pustu === p).length}</td></tr>
+  `).join("") + `<tr><td><strong>TOTAL</strong></td><td class="mono"><strong>${rows.length}</strong></td></tr>`;
+
+  // ---- Rekap per Poli ----
+  const poliList = [...new Set(rows.map(r => r.poli))].sort();
+  const poliBody = document.getElementById('poliBody');
+  poliBody.innerHTML = poliList.map(p => `
+    <tr><td>${escapeHtml(p)}</td><td class="mono">${rows.filter(r => r.poli === p).length}</td></tr>
+  `).join("") + `<tr><td><strong>TOTAL</strong></td><td class="mono"><strong>${rows.length}</strong></td></tr>`;
+
+  // ---- Rekap silang Pustu x Poli ----
+  const crossHead = document.getElementById('crossHead');
+  crossHead.innerHTML = `<tr><th>Pustu / Cabang</th>${poliList.map(p => `<th>${escapeHtml(p)}</th>`).join("")}<th>Total</th></tr>`;
+  const crossBody = document.getElementById('crossBody');
+  crossBody.innerHTML = pustuList.map(pu => {
+    const cells = poliList.map(po => rows.filter(r => r.pustu === pu && r.poli === po).length);
+    const total = cells.reduce((a,b) => a+b, 0);
+    return `<tr><td>${escapeHtml(pu)}</td>${cells.map(c => `<td class="mono">${c}</td>`).join("")}<td class="mono"><strong>${total}</strong></td></tr>`;
+  }).join("");
+
+  // ---- Rekap per Desa ----
+  const desaList = [...new Set(rows.map(r => r.desa))].sort();
+  const desaCounts = desaList.map(d => ({d, n: rows.filter(r => r.desa === d).length}))
+                              .sort((a,b) => b.n - a.n);
+  const desaBody = document.getElementById('desaBody');
+  desaBody.innerHTML = desaCounts.map(({d,n}) => `
+    <tr><td>${escapeHtml(d)}</td><td class="mono">${n}</td></tr>
+  `).join("") + `<tr><td><strong>TOTAL</strong></td><td class="mono"><strong>${rows.length}</strong></td></tr>`;
+
+  // ---- Rekap per Jenis Kelamin ----
+  const jkList = [...new Set(rows.map(r => r.jk).filter(Boolean))].sort();
+  const jkBody = document.getElementById('jkBody');
+  jkBody.innerHTML = jkList.map(j => `
+    <tr><td>${escapeHtml(j)}</td><td class="mono">${rows.filter(r => r.jk === j).length}</td></tr>
+  `).join("") + `<tr><td><strong>TOTAL</strong></td><td class="mono"><strong>${rows.length}</strong></td></tr>`;
+
+  // ---- Rekap per Kelompok Umur ----
+  const ageOrder = [...AGE_BINS.map(b => b[2]), "Tidak Diketahui"];
+  const umurBody = document.getElementById('umurBody');
+  umurBody.innerHTML = ageOrder.map(label => `
+    <tr><td>${escapeHtml(label)}</td><td class="mono">${rows.filter(r => r.kelompokUmur === label).length}</td></tr>
+  `).join("") + `<tr><td><strong>TOTAL</strong></td><td class="mono"><strong>${rows.length}</strong></td></tr>`;
+
+  // ---- Sebaran kategori SKDR per Desa ----
+  const activeCats = counts.filter(c => c.count > 0).map(c => c.name);
+  const skdrDesaHead = document.getElementById('skdrDesaHead');
+  const skdrDesaBody = document.getElementById('skdrDesaBody');
+  if(activeCats.length === 0){
+    skdrDesaHead.innerHTML = `<tr><th>Kategori SKDR</th></tr>`;
+    skdrDesaBody.innerHTML = `<tr><td>Tidak ada kasus yang termasuk kategori SKDR pada data ini.</td></tr>`;
+  } else {
+    skdrDesaHead.innerHTML = `<tr><th>Kategori SKDR</th>${desaList.map(d => `<th>${escapeHtml(d)}</th>`).join("")}<th>Total</th></tr>`;
+    skdrDesaBody.innerHTML = activeCats.map(cat => {
+      const cells = desaList.map(d => rows.filter(r => r.kategori.includes(cat) && r.desa === d).length);
+      const total = cells.reduce((a,b) => a+b, 0);
+      return `<tr><td>${escapeHtml(cat)}</td>${cells.map(c => `<td class="mono">${c || ''}</td>`).join("")}<td class="mono"><strong>${total}</strong></td></tr>`;
+    }).join("");
+  }
+}
+
+function escapeHtml(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+// ============================================================
+// 4. DOWNLOAD HASIL (.xlsx)
+// ============================================================
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  if(currentData.length === 0) return;
+
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Data Register
+  const header1 = ["No","Nama Pasien","No. RM","NIK","Tanggal","Pustu/Cabang","Desa/Kelurahan","Umur (Tahun)","Kelompok Umur","Jenis Kelamin","Poli","Status Kunjungan","Cara Bayar","Kode ICD-10","Kategori SKDR","Terapi/Tindakan","Petugas"];
+  const aoa1 = [header1, ...currentData.map(r => [
+    r.no, r.nama, r.noRm, r.nik, r.tanggal, r.pustu, r.desa, r.umur, r.kelompokUmur, r.jk,
+    r.poli, r.statusKunjungan, r.caraBayar, r.kodeIcd, r.kategori, r.terapi, r.dokter
+  ])];
+  const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
+  ws1['!cols'] = [{wch:5},{wch:26},{wch:14},{wch:18},{wch:13},{wch:12},{wch:16},{wch:9},{wch:12},{wch:12},{wch:14},{wch:12},{wch:10},{wch:12},{wch:34},{wch:16},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws1, "Data Register");
+
+  // Sheet 2: Mapping SKDR
+  const header2 = ["Kode ICD-10","Kategori SKDR","Kode Huruf SKDR","Catatan Klinis"];
+  const mapRows = Object.entries(FLAT_MAP).sort((a,b)=>a[0].localeCompare(b[0])).map(([kode,v]) => [
+    kode, v.kategori.join("; "), v.huruf.join(", "), v.catatan.join(" | ")
+  ]);
+  const ws2 = XLSX.utils.aoa_to_sheet([header2, ...mapRows]);
+  ws2['!cols'] = [{wch:14},{wch:46},{wch:14},{wch:55}];
+  XLSX.utils.book_append_sheet(wb, ws2, "Mapping SKDR");
+
+  // Sheet 3: Rekap Kategori
+  const seen = new Set();
+  const catNames = [];
+  for(const [,name] of SKDR_CATEGORIES){
+    if(!seen.has(name)){ seen.add(name); catNames.push(name); }
+  }
+  const rekap = catNames.map(name => [
+    name, currentData.filter(r => r.kategori.includes(name)).length
+  ]);
+  const ws3 = XLSX.utils.aoa_to_sheet([["Kategori SKDR","Jumlah Kasus"], ...rekap]);
+  ws3['!cols'] = [{wch:48},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws3, "Rekap Kategori");
+
+  // Sheet 4: Rekap per Poli
+  const poliListX = [...new Set(currentData.map(r => r.poli))].sort();
+  const rekapPoli = poliListX.map(p => [p, currentData.filter(r => r.poli === p).length]);
+  rekapPoli.push(["TOTAL", currentData.length]);
+  const ws4 = XLSX.utils.aoa_to_sheet([["Poli","Jumlah Kasus"], ...rekapPoli]);
+  ws4['!cols'] = [{wch:22},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws4, "Rekap per Poli");
+
+  // Sheet 5: Rekap per Pustu
+  const pustuListX = [...new Set(currentData.map(r => r.pustu))].sort();
+  const rekapPustu = pustuListX.map(p => [p, currentData.filter(r => r.pustu === p).length]);
+  rekapPustu.push(["TOTAL", currentData.length]);
+  const ws5 = XLSX.utils.aoa_to_sheet([["Pustu/Cabang","Jumlah Kasus"], ...rekapPustu]);
+  ws5['!cols'] = [{wch:22},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws5, "Rekap per Pustu");
+
+  // Sheet 6: Rekap silang Pustu x Poli
+  const crossHeader = ["Pustu/Cabang", ...poliListX, "TOTAL"];
+  const crossRows = pustuListX.map(pu => {
+    const cells = poliListX.map(po => currentData.filter(r => r.pustu === pu && r.poli === po).length);
+    const total = cells.reduce((a,b) => a+b, 0);
+    return [pu, ...cells, total];
+  });
+  const ws6 = XLSX.utils.aoa_to_sheet([crossHeader, ...crossRows]);
+  ws6['!cols'] = [{wch:16}, ...poliListX.map(()=>({wch:13})), {wch:10}];
+  XLSX.utils.book_append_sheet(wb, ws6, "Rekap Pustu x Poli");
+
+  // Sheet 7: Rekap per Desa
+  const desaListX = [...new Set(currentData.map(r => r.desa))].sort();
+  const rekapDesa = desaListX.map(d => [d, currentData.filter(r => r.desa === d).length])
+                              .sort((a,b) => b[1]-a[1]);
+  rekapDesa.push(["TOTAL", currentData.length]);
+  const ws7 = XLSX.utils.aoa_to_sheet([["Desa/Kelurahan","Jumlah Kasus"], ...rekapDesa]);
+  ws7['!cols'] = [{wch:22},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws7, "Rekap per Desa");
+
+  // Sheet 8: Rekap per Jenis Kelamin
+  const jkListX = [...new Set(currentData.map(r => r.jk).filter(Boolean))].sort();
+  const rekapJk = jkListX.map(j => [j, currentData.filter(r => r.jk === j).length]);
+  rekapJk.push(["TOTAL", currentData.length]);
+  const ws8 = XLSX.utils.aoa_to_sheet([["Jenis Kelamin","Jumlah Kasus"], ...rekapJk]);
+  ws8['!cols'] = [{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws8, "Rekap per Jenis Kelamin");
+
+  // Sheet 9: Rekap per Kelompok Umur
+  const ageOrderX = [...AGE_BINS.map(b => b[2]), "Tidak Diketahui"];
+  const rekapUmur = ageOrderX.map(label => [label, currentData.filter(r => r.kelompokUmur === label).length]);
+  rekapUmur.push(["TOTAL", currentData.length]);
+  const ws9 = XLSX.utils.aoa_to_sheet([["Kelompok Umur","Jumlah Kasus"], ...rekapUmur]);
+  ws9['!cols'] = [{wch:16},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws9, "Rekap per Kelompok Umur");
+
+  // Sheet 10: SKDR x Desa (sebaran wilayah, hanya kategori aktif)
+  const activeCatsX = catNames.filter(name => currentData.some(r => r.kategori.includes(name)));
+  const skdrDesaHeader = ["Kategori SKDR", ...desaListX, "TOTAL"];
+  const skdrDesaRows = activeCatsX.map(cat => {
+    const cells = desaListX.map(d => currentData.filter(r => r.kategori.includes(cat) && r.desa === d).length);
+    const total = cells.reduce((a,b) => a+b, 0);
+    return [cat, ...cells, total];
+  });
+  const ws10 = XLSX.utils.aoa_to_sheet([skdrDesaHeader, ...(skdrDesaRows.length ? skdrDesaRows : [["(Tidak ada kasus SKDR pada data ini)"]])]);
+  ws10['!cols'] = [{wch:38}, ...desaListX.map(()=>({wch:11})), {wch:10}];
+  XLSX.utils.book_append_sheet(wb, ws10, "SKDR x Desa");
+
+  XLSX.writeFile(wb, `${currentFileName}_Klasifikasi_SKDR.xlsx`);
+});
+</script>
+</body>
+</html>

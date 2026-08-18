@@ -1,0 +1,14 @@
+# Jangan commit file data mentah / hasil klasifikasi (berisi data pasien)
+*.xls
+*.xlsx
+!contoh/**.xlsx
+
+# File sistem
+.DS_Store
+Thumbs.db
+
+# Environment / cache Python
+__pycache__/
+*.pyc
+.venv/
+venv/
