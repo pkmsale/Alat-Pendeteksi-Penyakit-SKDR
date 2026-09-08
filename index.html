@@ -385,37 +385,40 @@
 // ============================================================
 // 1. KATEGORI SKDR RESMI
 // ============================================================
+// Format tiap kategori: [huruf, nama, catatan, [kode ICD-10], batasUsiaMaks]
+// batasUsiaMaks = null berarti tidak ada batas usia.
 const SKDR_CATEGORIES = [
-  ["A","Diare Akut","",["A02","A04","A08","A09"]],
-  ["B","Malaria Konfirmasi","",["B50","B51","B52","B53","B54"]],
-  ["C","Suspek Dengue","",["A90","A91"]],
-  ["D","Pneumonia","",["J12","J13","J14","J15","J16","J17","J18"]],
-  ["E","Diare Berdarah","",["A03","A06"]],
-  ["F","Suspek Demam Tifoid","",["A01"]],
-  ["G","Sindrom Jaundis Akut","",["R17","A95","B15","B17"]],
-  ["H","Suspek Chikungunya","",["A92.0"]],
-  ["J","Suspek Flu Burung pada Manusia","Tanyakan riwayat kontak dengan unggas sakit/mati mendadak atau produk unggas dalam 7 hari terakhir",["J09"]],
-  ["K","Suspek Campak","",["A02.9","A27","A32","A38","A39","A51.3","A51.4","A69.2","A75.2","A77","A90","B00","B05","B06","B08.2","B16","B20","B27.9","B34.0","B34.3","B38","J15.7","M30.3","R50.2"]],
-  ["L","Kasus Observasi Difteri","",["A36"]],
-  ["M","Suspek Pertussis","",["A37"]],
-  ["N","AFP (Acute Flaccid Paralysis / Lumpuh Layu Mendadak)","Hanya dilaporkan untuk kasus pada anak usia di bawah 15 tahun",["A80","G54","G56","G57","G61.0","G61.8","G62","G63.0","G70.0","G70.1","G71.0","G72.3","G73.4","G73.5","G73.6","G73.7","G81.0","G82.0","G82.3","G83.0","G83.1","G83.2"]],
-  ["P","Kasus GHPR (Gigitan Hewan Penular Rabies)","",["A82","W54","W55","Z20.3"]],
-  ["Q","Suspek Antraks","",["A22"]],
-  ["R","Suspek Leptospirosis","",["A27"]],
-  ["S","Suspek Kolera","",["A00"]],
-  ["U","Suspek Meningitis/Ensefalitis","",["A20.3","A83","A84","A85","A86","A87","A88","A89","G00","G01","G02","G03","G04","G05","G06","G07"]],
-  ["U2","Japanese Encephalitis","",["A83"]],
-  ["V","Suspek Tetanus Neonatorum","",["A33"]],
-  ["W","Suspek Tetanus","",["A35"]],
-  ["Y","ILI (Influenza Like Illness)","",["J09","J10","J11"]],
-  ["Z","Suspek HFMD (Hand, Foot, and Mouth Disease)","",["B08.4"]],
-  ["AA","ISPA","",["J00","J01","J02","J03","J04","J05","J06","J20","J21","J22"]],
-  ["AC","COVID-19 Konfirmasi","",["U07.1"]],
+  ["A","Diare Akut","",["A02","A04","A08","A09"],null],
+  ["B","Malaria Konfirmasi","",["B50","B51","B52","B53","B54"],null],
+  ["C","Suspek Dengue","",["A90","A91"],null],
+  ["D","Pneumonia","",["J12","J13","J14","J15","J16","J17","J18"],null],
+  ["E","Diare Berdarah","",["A03","A06"],null],
+  ["F","Suspek Demam Tifoid","",["A01"],null],
+  ["G","Sindrom Jaundis Akut","",["R17","A95","B15","B17"],null],
+  ["H","Suspek Chikungunya","",["A92.0"],null],
+  ["J","Suspek Flu Burung pada Manusia","Tanyakan riwayat kontak dengan unggas sakit/mati mendadak atau produk unggas dalam 7 hari terakhir",["J09"],null],
+  ["K","Suspek Campak","",["A02.9","A27","A32","A38","A39","A51.3","A51.4","A69.2","A75.2","A77","A90","B00","B05","B06","B08.2","B16","B27.9","B34.0","B34.3","B38","J15.7","M30.3","R50.2"],null],
+  ["L","Kasus Observasi Difteri","",["A36"],null],
+  ["M","Suspek Pertussis","",["A37"],null],
+  ["N","AFP (Acute Flaccid Paralysis / Lumpuh Layu Mendadak)","Hanya dilaporkan untuk kasus pada anak usia di bawah 15 tahun",["A80","G54","G56","G57","G61.0","G61.8","G62","G63.0","G70.0","G70.1","G71.0","G72.3","G73.4","G73.5","G73.6","G73.7","G81.0","G82.0","G82.3","G83.0","G83.1","G83.2"],15],
+  ["P","Kasus GHPR (Gigitan Hewan Penular Rabies)","",["A82","W54","W55","Z20.3"],null],
+  ["Q","Suspek Antraks","",["A22"],null],
+  ["R","Suspek Leptospirosis","",["A27"],null],
+  ["S","Suspek Kolera","",["A00"],null],
+  ["U","Suspek Meningitis/Ensefalitis","",["A20.3","A83","A84","A85","A86","A87","A88","A89","G00","G01","G02","G03","G04","G05","G06","G07"],null],
+  ["U2","Japanese Encephalitis","",["A83"],null],
+  ["V","Suspek Tetanus Neonatorum","",["A33"],null],
+  ["W","Suspek Tetanus","",["A35"],null],
+  ["Y","ILI (Influenza Like Illness)","",["J09","J10","J11"],null],
+  ["Z","Suspek HFMD (Hand, Foot, and Mouth Disease)","",["B08.4"],null],
+  ["AA","ISPA","",["J00","J01","J02","J03","J04","J05","J06","J20","J21","J22"],null],
+  ["AC","COVID-19 Konfirmasi","",["U07.1"],null],
 ];
 
+// Sheet referensi "Mapping SKDR" (tampilan umum, tanpa filter usia)
 function buildFlatMapping(){
   const byCode = {};
-  for(const [letter,name,note,codes] of SKDR_CATEGORIES){
+  for(const [letter,name,note,codes,] of SKDR_CATEGORIES){
     for(let code of codes){
       code = code.trim().toUpperCase();
       if(!byCode[code]) byCode[code] = {kategori:[],huruf:[],catatan:[]};
@@ -429,13 +432,31 @@ function buildFlatMapping(){
 }
 const FLAT_MAP = buildFlatMapping();
 
-function classify(kodeRaw){
+// Lookup untuk klasifikasi per-pasien: kode -> [[namaKategori, batasUsiaMaks], ...]
+function buildCategoryLookup(){
+  const lookup = {};
+  for(const [, name, , codes, usiaMaks] of SKDR_CATEGORIES){
+    for(let code of codes){
+      code = code.trim().toUpperCase();
+      if(!lookup[code]) lookup[code] = [];
+      if(!lookup[code].some(([n]) => n === name)) lookup[code].push([name, usiaMaks]);
+    }
+  }
+  return lookup;
+}
+const CATEGORY_LOOKUP = buildCategoryLookup();
+
+function classify(kodeRaw, umur){
   if(!kodeRaw) return "Belum Termasuk Kategori SKDR";
   const kode = kodeRaw.trim().toUpperCase();
-  if(FLAT_MAP[kode]) return FLAT_MAP[kode].kategori.join("; ");
-  const prefix = kode.slice(0,3);
-  if(FLAT_MAP[prefix]) return FLAT_MAP[prefix].kategori.join("; ");
-  return "Belum Termasuk Kategori SKDR";
+  let candidates = CATEGORY_LOOKUP[kode];
+  if(!candidates) candidates = CATEGORY_LOOKUP[kode.slice(0,3)];
+  if(!candidates || candidates.length === 0) return "Belum Termasuk Kategori SKDR";
+  const valid = candidates
+    .filter(([, usiaMaks]) => usiaMaks === null || umur === null || umur === undefined || umur <= usiaMaks)
+    .map(([name]) => name);
+  if(valid.length === 0) return "Belum Termasuk Kategori SKDR";
+  return valid.join("; ");
 }
 
 // ============================================================
@@ -526,7 +547,7 @@ function parseSheetRows(aoa, state){
       no: state.no, nama, noRm, nik, tanggal: state.tanggal, pustu: state.cabang,
       desa, umur, kelompokUmur: ageGroup(umur), jk,
       poli, statusKunjungan, caraBayar: f.caraBayar, kodeIcd: f.kodeIcd,
-      terapi: f.terapi, dokter: f.dokter, kategori: classify(f.kodeIcd)
+      terapi: f.terapi, dokter: f.dokter, kategori: classify(f.kodeIcd, umur)
     });
   }
   return rows;
